@@ -40,3 +40,35 @@ ggplot(train %>% filter(RESOURCE %in% top_resources),
   labs(title = "Proportion of ACTION by Top RESOURCE", 
        x = "RESOURCE", y = "Proportion") +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+
+# Logistic Regression Section ------------------------------
+
+logRegModel <- logistic_reg() %>%
+  set_engine("glm") %>%
+  set_mode("classification")
+
+
+logReg_workflow <- workflow() %>%
+  add_model(logRegModel) %>%
+  add_recipe(my_recipe)
+
+
+logReg_fit <- logReg_workflow %>%
+  fit(data = train)
+
+
+# Type = "class" → gives 0/1 prediction
+# Type = "prob"  → gives probability for each class
+
+amazon_predictions <- predict(logReg_fit,
+                              new_data = test,
+                              type = "prob")
+
+submission <- tibble(
+  id = test$id,
+  ACTION = amazon_predictions$.pred_1  # probability of ACTION == 1
+)
+
+# Write to CSV
+write_csv(submission, "submission.csv")
